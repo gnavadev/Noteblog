@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import 'cherry-markdown/dist/cherry-markdown.css';
 import { cn } from '@/lib/utils';
 import { getCherryEngineWithPlugins } from '../cherry/cherryPlugins';
@@ -7,6 +7,19 @@ import { useCherryDependencies } from '../cherry/useCherryDependencies';
 interface CherryEngineViewerProps {
     content: string;
     colorMode?: 'light' | 'dark' | 'auto';
+    /** Fade the body in once it has rendered (used by the reader panel). */
+    fadeIn?: boolean;
+    /** Called once, before paint, in the commit that first shows the rendered markdown. */
+    onRendered?: () => void;
+}
+
+/**
+ * Whether the markdown uses anything that needs the external scripts
+ * (MathJax for `$` math, ECharts for chart tables). Posts that don't can
+ * render as soon as the engine is ready instead of waiting up to 2s for them.
+ */
+function needsExternalDeps(markdown: string): boolean {
+    return /\$|:(bar|line|pie|radar|map|heatmap|scatter|gauge|funnel|sankey|tree|treemap|sunburst|graph|boxplot|candlestick|parallel)\b/i.test(markdown);
 }
 
 /** Reads the active color scheme from the document root or media query. */
@@ -63,7 +76,7 @@ function patchCherryLocale(root: any, visited = new WeakSet()): void {
     }
 }
 
-const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorMode = 'auto' }) => {
+const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorMode = 'auto', fadeIn = false, onRendered }) => {
     const [html, setHtml] = useState<string>('');
     const [resolvedMode, setResolvedMode] = useState<'light' | 'dark'>(
         colorMode === 'auto' ? detectColorMode() : colorMode
@@ -107,8 +120,13 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
         let isCancelled = false;
 
         const initAndRender = async () => {
-            // Reset engine when theme changes so codeBlockTheme re-initializes correctly
-            if (engineRef.current && engineRef.current.__resolvedMode !== resolvedMode) {
+            // Reset engine when theme changes so codeBlockTheme re-initializes correctly,
+            // or when the external scripts arrived after it was built without them.
+            if (
+                engineRef.current &&
+                (engineRef.current.__resolvedMode !== resolvedMode ||
+                    (dependenciesLoaded && !engineRef.current.__depsLoaded))
+            ) {
                 engineRef.current = null;
             }
 
@@ -159,6 +177,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
                     // Patch the engine instance itself — it IS `this.cherry` for many plugins.
                     // Tag the engine with current theme so we can detect mode changes above.
                     engine.__resolvedMode = resolvedMode;
+                    engine.__depsLoaded = dependenciesLoaded;
 
                     // IMPORTANT: set locale to the data object, not the key string, so that
                     // `this.cherry.locale.saveAsImage` resolves correctly.
@@ -198,7 +217,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
             }
         };
 
-        if (content && dependenciesLoaded) {
+        if (content && (dependenciesLoaded || !needsExternalDeps(content))) {
             initAndRender();
         }
 
@@ -206,6 +225,16 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
             isCancelled = true;
         };
     }, [content, dependenciesLoaded, resolvedMode]);
+
+    // Notify before the browser paints, so a caller can swap out a placeholder
+    // in the very same frame (no blank gap between the two).
+    const renderedNotified = useRef(false);
+    useLayoutEffect(() => {
+        if (html && !renderedNotified.current) {
+            renderedNotified.current = true;
+            onRendered?.();
+        }
+    }, [html, onRendered]);
 
     // Post-render triggers: Mermaid, ECharts
     useEffect(() => {
@@ -358,7 +387,10 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
         >
             <div className="cherry-previewer" style={{ display: 'block', width: '100%', padding: 0 }}>
                 <div
-                    className="cherry-markdown"
+                    // Fade the body in once it has rendered. The class is only
+                    // added once (html goes from '' to markup), so later updates
+                    // such as a theme change don't replay it.
+                    className={cn('cherry-markdown', fadeIn && html && 'reader-content-fade')}
                     style={{ width: '100%' }}
                     dangerouslySetInnerHTML={{ __html: html }}
                 />

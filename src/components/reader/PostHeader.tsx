@@ -1,6 +1,5 @@
 import React from 'react';
 import { Share2, Maximize2, Minimize2, X, ExternalLink } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -39,16 +38,11 @@ const PostHeader: React.FC<PostHeaderProps> = ({
     };
 
     return (
-        <motion.div
-            layout="position"
-            initial={{ opacity: 0, scale: 1.05 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{
-                layout: { duration: 0.7, ease: [0.4, 0, 0.2, 1] },
-                opacity: { duration: 0.5 }
-            }}
+        // Fade only (CSS, see .reader-content-fade): this element contains the
+        // `position: fixed` action buttons, which a transform would drag along.
+        <div
             className={cn(
-                "relative flex items-end p-8 transition-[height] duration-700 ease-in-out",
+                "reader-content-fade relative flex items-end p-8 transition-[height] duration-700 ease-in-out",
                 isExpanded ? "h-[45vh]" : "h-[25vh]"
             )}
             style={{
@@ -102,7 +96,7 @@ const PostHeader: React.FC<PostHeaderProps> = ({
                     <X className="h-4 w-4" />
                 </Button>
             </div>
-        </motion.div>
+        </div>
     );
 };
 

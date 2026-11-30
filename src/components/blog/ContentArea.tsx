@@ -53,6 +53,7 @@ const ContentArea: React.FC<ContentAreaProps> = ({
     loadMoreContent
 }) => {
     const { openMobile } = useSidebar();
+    const readerWidth = isReaderExpanded ? '100vw' : 'clamp(320px, 60vw, 800px)';
 
     return (
         <main
@@ -105,17 +106,17 @@ const ContentArea: React.FC<ContentAreaProps> = ({
                         />
 
                         <motion.div
-                            initial={{ x: '100%' }}
-                            animate={{
-                                x: 0,
-                                width: isReaderExpanded ? '100vw' : 'clamp(320px, 60vw, 800px)',
-                            }}
+                            // Start at the target width: without it the width animated up
+                            // from the content's natural size while the panel slid in.
+                            initial={{ x: '100%', width: readerWidth }}
+                            animate={{ x: 0, width: readerWidth }}
                             exit={{ x: '100%' }}
                             transition={{
                                 width: { duration: 0.7, ease: [0.4, 0, 0.2, 1] },
                                 x: { type: 'spring', damping: 28, stiffness: 180 }
                             }}
-                            layout
+                            // No `layout` here: width is animated explicitly, and layout
+                            // projection on top of it scaled/distorted the content.
                             className={cn(
                                 "fixed top-0 right-0 bottom-0 z-[200] bg-sidebar shadow-2xl overflow-hidden flex flex-col border-l border-border",
                                 isReaderExpanded && "z-[5000]"
