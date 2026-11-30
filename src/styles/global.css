@@ -392,3 +392,39 @@ canvas {
   height: 100% !important;
   display: block !important;
 }
+/* ─────────────────────────────────────────────
+   POST CARD ENTRANCE
+   Pure CSS (compositor-driven) so it stays smooth while React is busy
+   rendering, and `backwards` fill means nothing is held after it ends:
+   the card simply rests at its normal styles, which equal the last
+   keyframe, so there is no hand-off frame that could flash.
+───────────────────────────────────────────── */
+
+@keyframes post-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Waiting to scroll into view */
+.post-card-pending {
+  opacity: 0;
+}
+
+.post-card-enter {
+  animation: post-card-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-card-pending {
+    opacity: 1;
+  }
+  .post-card-enter {
+    animation: none;
+  }
+}

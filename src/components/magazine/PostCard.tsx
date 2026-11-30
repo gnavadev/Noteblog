@@ -14,7 +14,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cardVariants } from './types';
+import { useInView } from 'react-intersection-observer';
+import { cardExit } from './types';
 import type { Post, Topic } from '../blog/types';
 import { stripCherryFormatting } from '@/lib/markdown-utils';
 import { getOptimizedImageUrl } from '@/lib/auth-utils';
@@ -24,33 +25,71 @@ interface PostCardProps {
     isSelected: boolean;
     isAdmin: boolean;
     topicColor: string;
+    /** Entrance delay in seconds (stagger). */
+    delay?: number;
+    /** Play the entrance right away instead of waiting to scroll into view. */
+    animateOnMount?: boolean;
     onSelectPost: (id: string) => void;
     onEditPost: (id: string) => void;
     onDeleteRequest: (id: string) => void;
 }
+
+/** Featured image that fades in once decoded instead of popping in. */
+const FadeInImage: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({ className, onLoad, ...props }) => {
+    const [loaded, setLoaded] = React.useState(false);
+    return (
+        <img
+            {...props}
+            // Already-cached images may finish before hydration, so onLoad never fires.
+            ref={(el) => { if (el?.complete && el.naturalWidth > 0 && !loaded) setLoaded(true); }}
+            onLoad={(e) => { setLoaded(true); onLoad?.(e); }}
+            className={cn(className, "transition-opacity duration-500 ease-out", loaded ? "opacity-100" : "opacity-0")}
+        />
+    );
+};
 
 const PostCard: React.FC<PostCardProps> = ({
     post,
     isSelected,
     isAdmin,
     topicColor,
+    delay = 0,
+    animateOnMount = false,
     onSelectPost,
     onEditPost,
     onDeleteRequest
 }) => {
+    // Cards in the first batch animate straight away (this also works in the
+    // server-rendered HTML, before hydration). Cards loaded later wait until
+    // they scroll into view. The decision is made once at mount, so later
+    // re-renders never restart the animation.
+    const [revealOnMount] = React.useState(animateOnMount);
+    const { ref: inViewRef, inView } = useInView({
+        triggerOnce: true,
+        threshold: 0.1,
+        skip: revealOnMount,
+    });
+    const revealed = revealOnMount || inView;
+
     return (
+        /*
+          Outer element: entrance/exit only (Framer Motion owns its opacity + transform).
+          Inner element: hover lift via CSS. Keeping them on separate elements means
+          CSS transitions never fight Framer's per-frame transform updates.
+        */
         <motion.div
-            key={post.id}
-            layout
-            variants={cardVariants}
-            whileHover={{
-                y: -8,
-                transition: { duration: 0.2 }
-            }}
+            ref={inViewRef}
+            exit={cardExit}
             id={post.id}
+            className={cn("h-full min-h-[320px]", revealed ? "post-card-enter" : "post-card-pending")}
+            style={revealed && delay ? { animationDelay: `${delay}s` } : undefined}
+        >
+        <div
             className={cn(
-                "flex flex-col overflow-hidden transition-all duration-300 h-full min-h-[320px]",
-                "bg-card rounded-[24px] border border-border shadow-sm hover:shadow-xl",
+                "flex flex-col overflow-hidden h-full",
+                "bg-card rounded-[24px] border border-border shadow-sm",
+                "transition-[transform,box-shadow] duration-300 ease-out will-change-transform",
+                "hover:-translate-y-2 hover:shadow-xl",
                 isSelected && "ring-2 ring-primary border-transparent shadow-primary/10"
             )}
         >
@@ -73,7 +112,7 @@ const PostCard: React.FC<PostCardProps> = ({
             >
                 <div className="aspect-video w-full relative bg-muted shrink-0 overflow-hidden">
                     {post.featured_image && (
-                        <img
+                        <FadeInImage
                             src={getOptimizedImageUrl(post.featured_image, 800)}
                             alt={post.title}
                             loading="lazy"
@@ -166,6 +205,7 @@ const PostCard: React.FC<PostCardProps> = ({
                     </div>
                 </div>
             </a>
+        </div>
         </motion.div>
     );
 };

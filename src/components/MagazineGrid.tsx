@@ -3,7 +3,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { useInView } from 'react-intersection-observer';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { PostCard, DeleteConfirmDialog, containerVariants } from './magazine';
+import { PostCard, DeleteConfirmDialog, CARD_STAGGER } from './magazine';
 import type { MagazineGridProps } from './magazine/types';
 
 const MagazineGrid: React.FC<MagazineGridProps> = ({
@@ -131,14 +131,16 @@ const MagazineGrid: React.FC<MagazineGridProps> = ({
 
     return (
         <div className="p-8 md:p-12 lg:px-16">
-            <motion.div
-                variants={containerVariants}
-                initial="hidden"
-                animate="show"
+            {/*
+              Keyed by topic so switching topics mounts a fresh grid whose cards
+              stagger in, instead of layout-animating cards across the grid.
+            */}
+            <div
+                key={selectedTopic ?? '__all__'}
                 className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
             >
-                <AnimatePresence mode="popLayout">
-                    {paginatedPosts.map((post) => {
+                <AnimatePresence>
+                    {paginatedPosts.map((post, index) => {
                         const topicColor = topics.find(t =>
                             (post.topic_id && t.id === post.topic_id) ||
                             (!post.topic_id && t.name === post.topic)
@@ -151,6 +153,10 @@ const MagazineGrid: React.FC<MagazineGridProps> = ({
                                 isSelected={selectedPostId === post.id}
                                 isAdmin={isAdmin}
                                 topicColor={topicColor}
+                                // Stagger within each page batch, so newly loaded
+                                // pages cascade in the same way as the first one.
+                                delay={(index % POSTS_PER_PAGE) * CARD_STAGGER}
+                                animateOnMount={index < POSTS_PER_PAGE}
                                 onSelectPost={onSelectPost}
                                 onEditPost={onEditPost}
                                 onDeleteRequest={handleDeleteRequest}
@@ -158,7 +164,7 @@ const MagazineGrid: React.FC<MagazineGridProps> = ({
                         );
                     })}
                 </AnimatePresence>
-            </motion.div>
+            </div>
 
             {hasMore && (
                 <div ref={loadMoreRef} className="mt-12 flex justify-center pb-8 h-20 items-center">
