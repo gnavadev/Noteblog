@@ -71,8 +71,11 @@ export function usePostItBoard({ userId, isAdmin }: UsePostItBoardOptions) {
         fetchPostIts();
     }, [fetchPostIts]);
 
-    // Realtime subscription - handles data directly to save network requests
+    // Realtime subscription - handles data directly to save network requests.
+    // Only for signed-in people: visitors get the board as it was on page load.
     useEffect(() => {
+        if (!userId) return;
+
         const channel = supabase
             .channel('post_its_changes')
             .on('postgres_changes',
@@ -104,7 +107,7 @@ export function usePostItBoard({ userId, isAdmin }: UsePostItBoardOptions) {
         return () => {
             supabase.removeChannel(channel);
         };
-    }, [effectiveUserId]);
+    }, [userId, effectiveUserId]);
 
     const handleAddPostIt = useCallback(async () => {
         if (isAdding) return;

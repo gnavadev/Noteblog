@@ -51,6 +51,12 @@ export function useComments(postId: string) {
 
     useEffect(() => {
         fetchComments();
+    }, [fetchComments]);
+
+    // Live updates, only for signed-in people (visitors see comments as of page load)
+    const userId = user?.id;
+    useEffect(() => {
+        if (!userId) return;
 
         const channel = supabase
             .channel('public:comments')
@@ -62,7 +68,7 @@ export function useComments(postId: string) {
         return () => {
             supabase.removeChannel(channel);
         };
-    }, [postId, fetchComments]);
+    }, [userId, postId, fetchComments]);
 
     const handlePostComment = useCallback(async (content: string, parentId: string | null = null) => {
         if (!content.trim() || !user) return false;
