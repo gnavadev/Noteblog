@@ -10,6 +10,7 @@ import {
 	SITE_ORIGIN,
 } from "../lib/seo";
 import { MATHJAX_URL } from "../lib/constants";
+import echartsUrl from "echarts/dist/echarts.min.js?url";
 
 interface Props {
 	title: string;
@@ -138,7 +139,7 @@ try {
 		{
 			prefetchHeavyLibs && (
 				<>
-					<link rel="prefetch" href="/libs/echarts.min.js" as="script" />
+					<link rel="prefetch" href={echartsUrl} as="script" />
 					<link
 						rel="prefetch"
 						href={MATHJAX_URL}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import echartsUrl from 'echarts/dist/echarts.min.js?url';
 import { MATHJAX_INTEGRITY, MATHJAX_URL } from '@/lib/constants';
 
 declare global {
@@ -55,7 +56,7 @@ export function useCherryDependencies() {
         const timeout = setTimeout(() => setDependenciesLoaded(true), 2000);
 
         Promise.all([
-            loadScript('/libs/echarts.min.js', 'echarts'),
+            loadScript(echartsUrl, 'echarts'),
             loadScript(MATHJAX_URL, 'MathJax', MATHJAX_INTEGRITY),
         ]).then(() => {
             if (cancelled) return;

@@ -209,6 +209,13 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
                         engine.options.cherry = CHERRY_SHIM;
                     }
 
+                    // The engine looks for the page it renders into (math, front matter).
+                    // Only the full editor sets that up, so point it at this viewer.
+                    engine.$cherry.previewer = {
+                        getDom: () => containerRef.current ?? document.createElement('div'),
+                        isPreviewerHidden: () => false,
+                    };
+
                     // Deep-patch any nested plugin instances that captured a cherry
                     // reference during construction before we could set locale above.
                     patchCherryLocale(engine);
@@ -264,7 +271,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
         // 1. Mermaid. Waits for the next frame: it measures text, which fails
         // while the viewer is still hidden behind the server-rendered copy.
         const mermaidFrame = requestAnimationFrame(async () => {
-            const nodes = container.querySelectorAll('.mermaid');
+            const nodes = container.querySelectorAll('div.mermaid');
             if (!window.mermaid || !nodes.length) return;
             try {
                 window.mermaid.initialize({

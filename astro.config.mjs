@@ -2,18 +2,15 @@
 import { defineConfig, envField } from 'astro/config';
 
 import react from '@astrojs/react';
-import mdx from '@astrojs/mdx';
-import tailwind from '@astrojs/tailwind';
-import compress from 'astro-compress';
 
 import cloudflare from '@astrojs/cloudflare';
 
 // https://astro.build/config
 export default defineConfig({
-  // Server output matches reality: most routes use prerender=false + Supabase SSR.
-  // Static shells can still opt in with `export const prerender = true`.
+  // Every page is rendered by the Worker. Don't add `export const prerender` to
+  // .astro pages: it breaks the first `astro dev` start (@astrojs/cloudflare 14).
   output: 'server',
-  adapter: cloudflare(),
+  adapter: cloudflare({ imageService: 'compile' }),
 
   site: 'https://www.gabrielnava.dev',
 
@@ -46,16 +43,14 @@ export default defineConfig({
     },
   },
 
-  integrations: [
-    react(),
-    mdx(),
-    tailwind({
-      applyBaseStyles: false,
-    }),
-    // Must be last — compresses build output (HTML, CSS, JS, SVG)
-    // Image compression disabled: remote images are handled by wsrv.nl / astro:assets
-    compress({ Image: false }),
-  ],
+  // Tailwind runs through postcss.config.js
+  integrations: [react()],
+
+  // Keep the spaces between inline elements (Astro 7's default strips them)
+  compressHTML: true,
+
+  // Logins use Supabase cookies, so no Cloudflare KV store is needed
+  session: false,
 
   vite: {
     define: {
