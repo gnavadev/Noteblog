@@ -352,9 +352,8 @@
 /* ─────────────────────────────────────────────
    MERMAID
 ───────────────────────────────────────────── */
-/* The box around a diagram. Mermaid's own <svg> has the class "mermaid" too. */
-.mermaid:not(svg),
-.cherry-previewer .mermaid:not(svg) {
+.mermaid,
+.cherry-previewer .mermaid {
   display: block !important;
   width: fit-content !important;
   max-width: 100% !important;

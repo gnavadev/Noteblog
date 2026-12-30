@@ -59,7 +59,6 @@ const BlogShellInner: React.FC<BlogShellInnerProps> = ({
     } = useBlogState(initialPosts, initialSelectedPostId, initialTopic, initialShowPostIt, initialShowLanding);
 
     useEffect(() => {
-        if (import.meta.env.SSR) return; // keeps mermaid out of the Worker
         import('mermaid').then(({ default: mermaid }) => {
             mermaid.initialize(getMermaidConfig(colorMode) as any);
         });

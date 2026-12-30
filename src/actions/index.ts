@@ -1,5 +1,5 @@
 import { defineAction, ActionError } from 'astro:actions';
-import { z } from 'astro/zod';
+import { z } from 'astro:schema';
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
 import type { AstroCookies } from 'astro';
 import { getAvatarUrl, getUserDisplayName, isAdmin } from '../lib/auth-utils';

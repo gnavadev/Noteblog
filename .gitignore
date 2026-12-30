@@ -1,6 +1,5 @@
 # build output
 dist/
-.wrangler/
 .vercel/
 .output/
 
