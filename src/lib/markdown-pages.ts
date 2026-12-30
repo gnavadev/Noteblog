@@ -2,6 +2,7 @@
  * Build clean markdown representations of public site pages for agents.
  */
 import { createSupabaseAnonClient } from './supabase-server';
+import { isPostId } from './blog-data';
 import {
     SITE_ORIGIN,
     SITE_NAME,
@@ -85,6 +86,7 @@ ${list || '_No public posts yet._'}
 }
 
 export async function markdownForPost(id: string): Promise<string | null> {
+    if (!isPostId(id)) return null;
     const supabase = createSupabaseAnonClient();
     const { data: post, error } = await supabase
         .from('notes')

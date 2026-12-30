@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { MATHJAX_INTEGRITY, MATHJAX_URL } from '@/lib/constants';
 
 declare global {
     interface Window {
@@ -12,7 +13,7 @@ declare global {
 const pendingScripts = new Map<string, Promise<void>>();
 
 /** Loads a script once, however many components ask for it at the same time. */
-function loadScript(src: string, globalKey: string): Promise<void> {
+function loadScript(src: string, globalKey: string, integrity?: string): Promise<void> {
     if ((window as any)[globalKey]) return Promise.resolve();
 
     let pending = pendingScripts.get(src);
@@ -21,6 +22,10 @@ function loadScript(src: string, globalKey: string): Promise<void> {
             const script = document.createElement('script');
             script.src = src;
             script.async = true;
+            if (integrity) {
+                script.integrity = integrity;
+                script.crossOrigin = 'anonymous';
+            }
             script.onload = () => resolve();
             script.onerror = () => {
                 console.warn(`Failed to load ${src}, continuing...`);
@@ -51,7 +56,7 @@ export function useCherryDependencies() {
 
         Promise.all([
             loadScript('/libs/echarts.min.js', 'echarts'),
-            loadScript('https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js', 'MathJax'),
+            loadScript(MATHJAX_URL, 'MathJax', MATHJAX_INTEGRITY),
         ]).then(() => {
             if (cancelled) return;
             clearTimeout(timeout);

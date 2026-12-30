@@ -48,6 +48,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
         if (!headers.has('X-Frame-Options')) {
             headers.set('X-Frame-Options', 'SAMEORIGIN');
         }
+        headers.set('Strict-Transport-Security', 'max-age=31536000');
+        headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        headers.set(
+            'Content-Security-Policy',
+            "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        );
+        // Pages for a signed-in user can contain private posts: never cache them.
+        if (locals.user) headers.set('Cache-Control', 'private, no-store');
         return new Response(response.body, {
             status: response.status,
             statusText: response.statusText,

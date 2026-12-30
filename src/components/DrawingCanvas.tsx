@@ -31,6 +31,15 @@ export interface DrawingCanvasHandle {
 
 const INTERNAL_RES = 500;
 
+/** Drops malformed strokes: one bad post-it would otherwise crash the board for everyone. */
+function validStrokes(data: unknown): Stroke[] {
+    if (!Array.isArray(data)) return [];
+    return data.filter((stroke) =>
+        Array.isArray(stroke?.points) &&
+        stroke.points.every((p: any) => typeof p?.x === 'number' && typeof p?.y === 'number')
+    );
+}
+
 const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(({
     initialData = [],
     onChange,
@@ -44,7 +53,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(({
 }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
-    const [history, setHistory] = useState<Stroke[][]>([initialData]);
+    const [history, setHistory] = useState<Stroke[][]>([validStrokes(initialData)]);
     const [historyIndex, setHistoryIndex] = useState(0);
     const strokes = history[historyIndex] || [];
     const currentStrokeRef = useRef<Point[]>([]);
@@ -52,8 +61,9 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(({
     // Show drawings that change elsewhere (live updates). Our own strokes come
     // back unchanged after saving, so those keep their undo history.
     useEffect(() => {
-        if (JSON.stringify(initialData) === JSON.stringify(strokes)) return;
-        setHistory([initialData]);
+        const incoming = validStrokes(initialData);
+        if (JSON.stringify(incoming) === JSON.stringify(strokes)) return;
+        setHistory([incoming]);
         setHistoryIndex(0);
     }, [initialData]);
 

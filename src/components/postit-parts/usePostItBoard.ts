@@ -31,7 +31,8 @@ export function usePostItBoard({ userId, isAdmin }: UsePostItBoardOptions) {
         const { data, error } = await supabase
             .from('post_its')
             .select('*')
-            .order('created_at', { ascending: true });
+            .order('created_at', { ascending: true })
+            .limit(100);
 
         if (error) {
             console.error('Error fetching post-its:', error);

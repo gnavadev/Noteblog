@@ -23,19 +23,9 @@ export default defineConfig({
     defaultStrategy: 'hover',
   },
 
-  image: {
-    // Allow optimizing/proxying Supabase Storage featured images via astro:assets
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**.supabase.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'wsrv.nl',
-      },
-    ],
-  },
+  // No `image.remotePatterns` on purpose: /_image redirects to every allowed host,
+  // so a wildcard such as **.supabase.co lets anyone use this domain in links that
+  // lead to their own Supabase project. Remote images go through wsrv.nl instead.
 
   env: {
     schema: {

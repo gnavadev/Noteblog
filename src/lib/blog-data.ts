@@ -38,8 +38,14 @@ export async function loadBlogIndex() {
     return { posts, topics: topicsResult.data || [] };
 }
 
+/** Post ids are UUIDs. Anything else is a bad link or a bot, not worth a query. */
+export function isPostId(id: string): boolean {
+    return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+}
+
 /** One full public post, or null if it doesn't exist or is private. */
 export async function loadPublicPost(id: string) {
+    if (!isPostId(id)) return null;
     const { data } = await createSupabaseAnonClient()
         .from('notes')
         .select('*')

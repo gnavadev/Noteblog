@@ -1,3 +1,5 @@
+import { MATHJAX_URL } from '@/lib/constants';
+
 // Removed static import of Cherry. Config relies purely on plain objects now and dynamic init.
 // Define window.cherry type
 declare global {
@@ -133,7 +135,7 @@ export const basicFullConfig = {
             },
             mathBlock: {
                 engine: 'MathJax',
-                src: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js',
+                src: MATHJAX_URL,
             },
             inlineMath: {
                 engine: 'MathJax',

@@ -9,6 +9,7 @@ import {
 	websiteJsonLd,
 	SITE_ORIGIN,
 } from "../lib/seo";
+import { MATHJAX_URL } from "../lib/constants";
 
 interface Props {
 	title: string;
@@ -140,7 +141,8 @@ try {
 					<link rel="prefetch" href="/libs/echarts.min.js" as="script" />
 					<link
 						rel="prefetch"
-						href="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
+						href={MATHJAX_URL}
+						crossorigin="anonymous"
 						as="script"
 					/>
 				</>

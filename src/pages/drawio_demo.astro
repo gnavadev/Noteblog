@@ -34,22 +34,20 @@ export const prerender = true;
         <script is:inline>
             (function () {
                 var iframe = document.getElementById("drawio-iframe");
+                var DRAWIO_ORIGIN = "https://embed.diagrams.net";
                 var pendingExport = false;
                 var accumulatedData = { xmlData: "", base64: "" };
 
                 window.addEventListener("message", function (e) {
                     if (!e.data) return;
 
-                    // Security: Verify Origin
-                    // We allow messages from:
-                    // 1. The iframe (diagrams.net) where we trust the logic
-                    // 2. The parent window (our own app)
-                    // Note: In production, you might want to strictly check e.origin specific domains
-
-                    var isFromIframe = e.source === iframe.contentWindow;
+                    // Only trust diagrams.net (the iframe) and our own app (the parent)
+                    var isFromIframe =
+                        e.source === iframe.contentWindow &&
+                        e.origin === DRAWIO_ORIGIN;
                     var isFromParent =
-                        e.source === window.parent ||
-                        (!isFromIframe && e.data.eventName);
+                        e.source === window.parent &&
+                        e.origin === window.location.origin;
 
                     if (!isFromIframe && !isFromParent) {
                         // Untrusted source
@@ -69,13 +67,13 @@ export const prerender = true;
                                 action: "export",
                                 format: "xml",
                             });
-                            iframe.contentWindow.postMessage(msg, "*");
+                            iframe.contentWindow.postMessage(msg, DRAWIO_ORIGIN);
                         }
 
                         if (e.data.eventName === "ready?") {
                             window.parent.postMessage(
                                 { eventName: "ready", value: "" },
-                                "*", // Parent origin is dynamically determined, usually same-origin or trusted
+                                window.location.origin,
                             );
                         }
                         return;
@@ -128,7 +126,7 @@ export const prerender = true;
                                         ui: "atlas",
                                     },
                                 }),
-                                "*",
+                                DRAWIO_ORIGIN,
                             );
                             return;
                         }
@@ -145,13 +143,13 @@ export const prerender = true;
                                     autosave: 0,
                                     xml: xml,
                                 }),
-                                "*",
+                                DRAWIO_ORIGIN,
                             );
 
                             // Also tell Cherry we are ready
                             window.parent.postMessage(
                                 { eventName: "ready", value: "" },
-                                "*",
+                                window.location.origin,
                             );
                         }
 
@@ -166,7 +164,7 @@ export const prerender = true;
                                         format: "png",
                                         spin: "Updating preview...",
                                     }),
-                                    "*",
+                                    DRAWIO_ORIGIN,
                                 );
                             } else {
                                 accumulatedData.base64 = msg.data; // data:image/png;base64,...
@@ -177,7 +175,7 @@ export const prerender = true;
                                         mceAction: "getData:success",
                                         value: accumulatedData,
                                     },
-                                    "*",
+                                    window.location.origin,
                                 );
 
                                 pendingExport = false;

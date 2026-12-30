@@ -270,7 +270,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
                 window.mermaid.initialize({
                     startOnLoad: false,
                     theme: resolvedMode === 'dark' ? 'dark' : 'default',
-                    securityLevel: 'loose',
+                    securityLevel: 'strict',
                 });
                 await window.mermaid.run({ nodes });
             } catch (err) {

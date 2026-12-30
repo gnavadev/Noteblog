@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.6",
-    "@astrojs/cloudflare": "^12.6.12",
+    "@astrojs/cloudflare": "^12.6.13",
     "@astrojs/mdx": "^4.3.13",
     "@astrojs/react": "^4.4.2",
     "@astrojs/tailwind": "^6.0.2",
@@ -40,16 +40,16 @@
     "@types/prismjs": "^1.26.6",
     "@types/react": "^19.2.8",
     "@types/react-dom": "^19.2.3",
-    "astro": "^5.16.9",
+    "astro": "^5.18.2",
     "autoprefixer": "^10.4.23",
     "cherry-markdown": "^0.10.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "dompurify": "^3.3.3",
+    "dompurify": "^3.5.2",
     "framer-motion": "^12.43.0",
     "lucide-react": "^0.562.0",
     "marked": "^17.0.1",
-    "mermaid": "^11.12.2",
+    "mermaid": "^11.17.2",
     "prismjs": "^1.30.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
@@ -64,5 +64,8 @@
   },
   "devDependencies": {
     "astro-compress": "^2.4.0"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.16"
   }
 }
