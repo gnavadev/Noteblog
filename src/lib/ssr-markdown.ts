@@ -1,7 +1,7 @@
 import { marked, Marked, type Tokens } from 'marked';
 import './prism-setup';
 import Prism from 'prismjs';
-import { stripCherryFormatting } from './markdown-utils';
+import { proxyContentImages, stripCherryFormatting } from './markdown-utils';
 
 marked.use({ gfm: true, breaks: true });
 
@@ -207,7 +207,7 @@ export function markdownToCherryHtml(markdown: string | null | undefined): strin
     try {
         // Not cleanCherryMarkdown(): that is meant for excerpts and collapses
         // blank lines, which would merge paragraphs here.
-        const raw = cherryMarked.parse(markdown, { async: false }) as string;
+        const raw = cherryMarked.parse(proxyContentImages(markdown), { async: false }) as string;
         return addCherryClasses(stripScripts(raw));
     } catch {
         return plainTextFallback(markdown);

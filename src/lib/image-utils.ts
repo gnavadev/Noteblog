@@ -6,14 +6,16 @@ const DEFAULT_MAX_EDGE = 1600;
 const DEFAULT_QUALITY = 0.82;
 
 /**
- * Resize and re-encode an image file to JPEG so covers stay under LinkedIn's
- * 5 MB limit and don't waste storage bandwidth.
+ * Resize and re-encode an image file (JPEG by default) so covers stay under
+ * LinkedIn's 5 MB limit and don't waste storage bandwidth. Use 'image/webp' to
+ * keep transparency.
  * Returns the original file if compression fails or the file is not an image.
  */
 export async function compressImageFile(
     file: File,
     maxEdge = DEFAULT_MAX_EDGE,
-    quality = DEFAULT_QUALITY
+    quality = DEFAULT_QUALITY,
+    type: 'image/jpeg' | 'image/webp' = 'image/jpeg'
 ): Promise<File> {
     if (typeof window === 'undefined' || !file.type.startsWith('image/')) {
         return file;
@@ -48,7 +50,7 @@ export async function compressImageFile(
         bitmap.close();
 
         const blob = await new Promise<Blob | null>((resolve) =>
-            canvas.toBlob(resolve, 'image/jpeg', quality)
+            canvas.toBlob(resolve, type, quality)
         );
 
         if (!blob || blob.size >= file.size) {
@@ -57,8 +59,37 @@ export async function compressImageFile(
         }
 
         const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
-        return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+        // Browsers that can't encode the requested type fall back to PNG.
+        const ext = blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1];
+        return new File([blob], `${baseName}.${ext}`, { type: blob.type });
     } catch {
         return file;
     }
+}
+
+/** Embedded images of ~3 KB and up; smaller ones aren't worth a request. */
+const INLINE_IMAGE = /data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{4000,}/gi;
+
+/**
+ * Moves base64 images embedded in markdown to storage and returns the markdown
+ * with their URLs. Embedded images would otherwise be sent along with every
+ * database query that reads the post's text.
+ */
+export async function uploadInlineImages(
+    markdown: string,
+    upload: (file: File) => Promise<string>
+): Promise<string> {
+    let result = markdown;
+    for (const dataUrl of new Set(markdown.match(INLINE_IMAGE) ?? [])) {
+        const blob = await (await fetch(dataUrl)).blob();
+        const ext = blob.type.split('/')[1].replace(/\+.*$/, '');
+        const file = new File([blob], `image.${ext}`, { type: blob.type });
+        // Re-encoding would drop a GIF's animation and rasterize an SVG.
+        const reencode = ext !== 'gif' && ext !== 'svg';
+        const url = await upload(
+            reencode ? await compressImageFile(file, undefined, undefined, 'image/webp') : file
+        );
+        result = result.replaceAll(dataUrl, url);
+    }
+    return result;
 }

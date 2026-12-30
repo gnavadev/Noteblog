@@ -105,7 +105,7 @@ export function useBlogState(
                         return {
                             ...newPost,
                             content: (existingPost as any).content || newPost.content,
-                            excerpt: (existingPost as any).excerpt || newPost.excerpt
+                            excerpt: (existingPost as any).excerpt ?? newPost.excerpt
                         };
                     }
                     return newPost;
@@ -139,6 +139,10 @@ export function useBlogState(
             fetchPosts();
         }
 
+        // Live updates are for the admin only. For visitors they would mean an
+        // open connection each, and every open tab refetching on every edit.
+        if (!isAdmin) return;
+
         const dbChannel = supabase
             .channel('magazine_db_changes')
             .on('postgres_changes',
@@ -158,7 +162,7 @@ export function useBlogState(
             supabase.removeChannel(dbChannel);
             supabase.removeChannel(broadcastChannel);
         };
-    }, [user, fetchPosts]);
+    }, [user, isAdmin, fetchPosts]);
 
     // PopState handler for browser navigation
     useEffect(() => {
@@ -294,13 +298,12 @@ export function useBlogState(
             if (error) throw error;
             if (data) {
                 setPosts(currentPosts => currentPosts.map(p => {
-                    const match = data.find(newD => newD.id === p.id);
-                    if (match && match.content) {
-                        let rawText = match.content.replace(/data:image\/[^;]+;base64,[^\)"]+/g, '');
-                        let excerpt = rawText.substring(0, 400);
-                        return { ...p, excerpt };
-                    }
-                    return p;
+                    if (!postsToLoadIdList.includes(p.id)) return p;
+                    // Always set an excerpt, even an empty one: a post left
+                    // without one would be requested again on every render.
+                    const content: string = data.find(newD => newD.id === p.id)?.content ?? '';
+                    const rawText = content.replace(/data:image\/[^;]+;base64,[^\)"]+/g, '');
+                    return { ...p, excerpt: rawText.substring(0, 400) };
                 }));
             }
         } catch (error) {

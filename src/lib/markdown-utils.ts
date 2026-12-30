@@ -32,3 +32,15 @@ export function stripCherryFormatting(content: string): string {
         .replace(/\n\s*\n/g, '\n')
         .trim();
 }
+
+/**
+ * Points Supabase Storage images inside post content at the wsrv.nl image
+ * proxy, which resizes them, converts them to WebP and caches them, so readers
+ * don't download the full-size originals from Supabase.
+ */
+export function proxyContentImages(content: string): string {
+    return content.replace(
+        /https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/[^\s()"'<>]+\.(?:png|jpe?g|webp)(?=[\s)"'<>]|$)/gi,
+        (url) => `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=1600&we&output=webp&q=80`
+    );
+}

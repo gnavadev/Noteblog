@@ -6,6 +6,7 @@ Astro.response.headers.set(
 );
 import Layout from "../../layouts/Layout.astro";
 import { createSupabaseAnonClient } from "../../lib/supabase-server";
+import { loadPublicPost } from "../../lib/blog-data";
 import Comments from "../../components/comments/Comments";
 import { ThemeToggle } from "../../components/blog/ThemeToggle";
 import ReactiveMarkdownViewer from "../../components/blog/ReactiveMarkdownViewer";
@@ -29,12 +30,13 @@ if (!id) {
     return Astro.redirect("/404");
 }
 
-// Prefer locals.supabase (middleware); fall back to anon for public reads.
+// Signed-in visitors read with their own session (fresh, and may include private
+// posts). Everyone else uses the anon client, whose reads are cached.
 let post: any = null;
 let topics: { id: string; name: string; color: string }[] = [];
 let relatedPosts: { id: string; title: string; topic: string | null }[] = [];
 
-const serverClient = Astro.locals.supabase;
+const serverClient = Astro.locals.user ? Astro.locals.supabase : undefined;
 if (serverClient) {
     try {
         const [postResult, topicsResult] = await Promise.all([
@@ -51,16 +53,11 @@ if (serverClient) {
 if (!post) {
     try {
         const anon = createSupabaseAnonClient();
-        const [postResult, topicsResult] = await Promise.all([
-            anon
-                .from("notes")
-                .select("*")
-                .eq("id", id)
-                .eq("is_public", true)
-                .maybeSingle(),
+        const [publicPost, topicsResult] = await Promise.all([
+            loadPublicPost(id),
             anon.from("topics").select("id, name, color"),
         ]);
-        post = postResult.data;
+        post = publicPost;
         if (!topics.length) topics = topicsResult.data || [];
     } catch (err) {
         console.error("[post] anon client failed", err);

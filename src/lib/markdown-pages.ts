@@ -123,17 +123,7 @@ export async function markdownForTopic(name: string): Promise<string | null> {
         .eq('topic', topicName)
         .order('created_at', { ascending: false });
 
-    if (!posts || posts.length === 0) {
-        // Also try matching via topics table name even if post.topic string differs
-        const { data: all } = await supabase
-            .from('notes')
-            .select('id, title, created_at, topic, content')
-            .eq('is_public', true)
-            .order('created_at', { ascending: false });
-        const filtered = (all ?? []).filter((p) => p.topic === topicName);
-        if (filtered.length === 0) return null;
-        return formatTopicMarkdown(topicName, filtered);
-    }
+    if (!posts || posts.length === 0) return null;
 
     return formatTopicMarkdown(topicName, posts);
 }

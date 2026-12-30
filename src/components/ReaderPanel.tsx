@@ -31,7 +31,7 @@ const ReaderPanel: React.FC<ReaderPanelProps> = ({
     colorMode,
     isAdmin
 }) => {
-    const { post, loading } = usePost({ selectedPostId, initialPost });
+    const { post, loading } = usePost({ selectedPostId, initialPost, isAdmin });
 
     if (loading && !post) {
         return (

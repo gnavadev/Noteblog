@@ -6,7 +6,7 @@ import CherryEditor from './CherryEditor';
 import { EditorHeader } from './editor';
 import { useTopics } from './TopicProvider';
 import { isAdmin as checkAdmin } from '@/lib/auth-utils';
-import { compressImageFile } from '@/lib/image-utils';
+import { compressImageFile, uploadInlineImages } from '@/lib/image-utils';
 import { Button } from "@/components/ui/button";
 
 interface StandalonePostEditorProps {
@@ -69,34 +69,34 @@ const StandalonePostEditor: React.FC<StandalonePostEditorProps> = ({ postId, ini
     }, []);
 
     // -- File Upload Logic (Supabase) --
+    const uploadToStorage = useCallback(async (file: File): Promise<string> => {
+        const fileExt = file.name.split('.').pop() || 'jpg';
+        const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
+        const filePath = `post-assets/${fileName}`;
+
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error("Authentication required");
+
+        const { error: uploadError } = await supabase.storage
+            .from('post-assets')
+            // File names are random and never reused, so cache them for a year
+            .upload(filePath, file, { cacheControl: '31536000' });
+
+        if (uploadError) throw uploadError;
+
+        return supabase.storage.from('post-assets').getPublicUrl(filePath).data.publicUrl;
+    }, []);
+
     const handleFileUpload = useCallback(async (file: File, callback: (url: string) => void) => {
         try {
             // Resize/compress so social crawlers and the site never hit multi‑MB covers
-            const uploadFile = await compressImageFile(file);
-            const fileExt = uploadFile.name.split('.').pop() || 'jpg';
-            const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
-            const filePath = `post-assets/${fileName}`;
-
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) throw new Error("Authentication required");
-
-            const { error: uploadError } = await supabase.storage
-                .from('post-assets')
-                .upload(filePath, uploadFile);
-
-            if (uploadError) throw uploadError;
-
-            const { data: { publicUrl } } = supabase.storage
-                .from('post-assets')
-                .getPublicUrl(filePath);
-
-            callback(publicUrl);
+            callback(await uploadToStorage(await compressImageFile(file)));
             toast({ title: "Uploaded successfully" });
         } catch (error: any) {
             console.error('Upload failed:', error);
             toast({ title: "Upload failed", description: error.message, variant: "destructive" });
         }
-    }, [toast]);
+    }, [toast, uploadToStorage]);
 
     // -- Data Loading --
     useEffect(() => {
@@ -182,15 +182,17 @@ const StandalonePostEditor: React.FC<StandalonePostEditorProps> = ({ postId, ini
             const { data: { session } } = await supabase.auth.getSession();
             if (!session) throw new Error('Not authenticated');
 
+            const content = await uploadInlineImages(markdown, uploadToStorage);
+
             const payload = {
                 title,
                 topic, // keeping 'topic' string for legacy/fallback but topic_id is primary now
                 topic_id: topicId,
-                content: markdown,
+                content,
                 user_id: session.user.id,
                 is_public: isPublic,
                 featured_image: featuredImage || `https://picsum.photos/seed/${encodeURIComponent(title)}/1200/630`,
-                read_time_minutes: Math.max(1, Math.ceil(markdown.split(/\s+/).length / 200))
+                read_time_minutes: Math.max(1, Math.ceil(content.split(/\s+/).length / 200))
             };
 
             let oldTopic = null;
@@ -200,8 +202,8 @@ const StandalonePostEditor: React.FC<StandalonePostEditorProps> = ({ postId, ini
             }
 
             const { data: savedData, error } = postId
-                ? await supabase.from('notes').update(payload).eq('id', postId).select().single()
-                : await supabase.from('notes').insert([payload]).select().single();
+                ? await supabase.from('notes').update(payload).eq('id', postId).select('id').single()
+                : await supabase.from('notes').insert([payload]).select('id').single();
 
             if (error) throw error;
 

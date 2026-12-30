@@ -5,6 +5,8 @@ import type { Post } from './types';
 interface UsePostOptions {
     selectedPostId: string | null;
     initialPost: Post | null;
+    /** Admins read straight from the database: always fresh, private posts included. */
+    isAdmin: boolean;
 }
 
 interface UsePostResult {
@@ -18,7 +20,7 @@ interface UsePostResult {
     loading: boolean;
 }
 
-export function usePost({ selectedPostId, initialPost }: UsePostOptions): UsePostResult {
+export function usePost({ selectedPostId, initialPost, isAdmin }: UsePostOptions): UsePostResult {
     const [fetched, setFetched] = useState<Post | null>(null);
     const [fetchingId, setFetchingId] = useState<string | null>(null);
     const [failedId, setFailedId] = useState<string | null>(null);
@@ -29,13 +31,16 @@ export function usePost({ selectedPostId, initialPost }: UsePostOptions): UsePos
         setFetchingId(id);
         setFailedId(null);
         try {
-            const { data, error } = await supabase
-                .from('notes')
-                .select('*')
-                .eq('id', id)
-                .single();
+            let data: Post | null = null;
+            if (isAdmin) {
+                ({ data } = await supabase.from('notes').select('*').eq('id', id).single());
+            } else {
+                // Served from the site's own cache instead of Supabase.
+                const response = await fetch(`/api/post/${encodeURIComponent(id)}`);
+                if (response.ok) data = await response.json();
+            }
 
-            if (!error && data) {
+            if (data) {
                 setFetched(data);
             } else {
                 setFailedId(id);
@@ -46,7 +51,7 @@ export function usePost({ selectedPostId, initialPost }: UsePostOptions): UsePos
         } finally {
             setFetchingId((current) => (current === id ? null : current));
         }
-    }, []);
+    }, [isAdmin]);
 
     // Fetch the full post unless the list entry already carries its content.
     useEffect(() => {
@@ -54,22 +59,6 @@ export function usePost({ selectedPostId, initialPost }: UsePostOptions): UsePos
             fetchPost(selectedPostId);
         }
     }, [selectedPostId, initialHasContent, fetchPost]);
-
-    // Subscribe to realtime updates
-    useEffect(() => {
-        const channel = supabase
-            .channel('reader_updates')
-            .on('broadcast', { event: 'refresh' }, (payload: { payload: { postId: string } }) => {
-                if (selectedPostId && payload.payload.postId === selectedPostId) {
-                    fetchPost(selectedPostId);
-                }
-            })
-            .subscribe();
-
-        return () => {
-            supabase.removeChannel(channel);
-        };
-    }, [selectedPostId, fetchPost]);
 
     if (!selectedPostId) return { post: null, loading: false };
 

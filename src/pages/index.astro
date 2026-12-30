@@ -7,15 +7,12 @@ Astro.response.headers.set(
 
 import Layout from "../layouts/Layout.astro";
 import BlogShell from "../components/BlogShell";
-import { loadTopics, loadBlogIndex } from "../lib/blog-data";
+import { loadBlogIndex } from "../lib/blog-data";
 import { SITE_NAME, SITE_ORIGIN, DEFAULT_DESCRIPTION, plainTextExcerpt } from "../lib/seo";
 
-// Topics for the shell; recent public posts for crawlable HTML + optional shell warm-up
-const [{ posts }, topics] = await Promise.all([
-	loadBlogIndex(),
-	loadTopics(),
-]);
-const recent = posts.slice(0, 12);
+// All public posts for the shell (it opens the post grid without another request);
+// the most recent ones are also listed as crawlable HTML.
+const { posts, topics } = await loadBlogIndex();
 ---
 
 <Layout
@@ -29,7 +26,7 @@ const recent = posts.slice(0, 12);
 		<h2>Recent posts</h2>
 		<ul>
 			{
-				recent.map((post) => (
+				posts.slice(0, 12).map((post) => (
 					<li>
 						<a href={`${SITE_ORIGIN}/post/${post.id}`}>{post.title}</a>
 						{(post as any).excerpt && (
@@ -51,7 +48,7 @@ const recent = posts.slice(0, 12);
 	<BlogShell
 		client:idle
 		initialTopics={topics}
-		initialPosts={recent}
+		initialPosts={posts}
 		initialShowLanding={true}
 	/>
 </Layout>

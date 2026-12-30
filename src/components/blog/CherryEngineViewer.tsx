@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import 'cherry-markdown/dist/cherry-markdown.css';
 import { cn } from '@/lib/utils';
+import { proxyContentImages } from '@/lib/markdown-utils';
 import { getCherryEngineWithPlugins } from '../cherry/cherryPlugins';
 import { useCherryDependencies } from '../cherry/useCherryDependencies';
 
@@ -208,7 +209,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
 
             if (engineRef.current && content) {
                 try {
-                    const markup = engineRef.current.makeHtml(content);
+                    const markup = engineRef.current.makeHtml(proxyContentImages(content));
                     if (!isCancelled) setHtml(markup);
                 } catch (e) {
                     console.error('Failed to render markdown:', e);

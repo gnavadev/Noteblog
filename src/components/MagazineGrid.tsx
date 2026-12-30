@@ -52,7 +52,7 @@ const MagazineGrid: React.FC<MagazineGridProps> = ({
         setIsLoadingMore(true);
         const nextPage = page + 1;
         const nextPosts = displayPosts.slice(page * POSTS_PER_PAGE, nextPage * POSTS_PER_PAGE);
-        const missingContentIds = nextPosts.filter(p => !p.excerpt && !p.content).map(p => p.id);
+        const missingContentIds = nextPosts.filter(p => p.excerpt == null && !p.content).map(p => p.id);
 
         if (missingContentIds.length > 0) {
             await loadMoreContent(missingContentIds);
@@ -70,7 +70,7 @@ const MagazineGrid: React.FC<MagazineGridProps> = ({
 
     // Ensure currently displayed posts always have their excerpts loaded
     React.useEffect(() => {
-        const missingContentIds = paginatedPosts.filter(p => !p.excerpt && !p.content).map(p => p.id);
+        const missingContentIds = paginatedPosts.filter(p => p.excerpt == null && !p.content).map(p => p.id);
         if (missingContentIds.length > 0) {
             loadMoreContent(missingContentIds);
         }
