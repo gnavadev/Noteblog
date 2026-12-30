@@ -12,11 +12,11 @@ import BlogShell from "../../components/BlogShell";
 const { name } = Astro.params;
 
 if (!name) {
-    return Astro.redirect("/404");
+    return new Response(null, { status: 404 });
 }
 
 const { posts, topics } = await loadBlogIndex();
-const topicName = decodeURIComponent(name);
+const topicName = name; // already decoded by Astro
 
 // Basic check to see if topic is valid
 const topicExists =
@@ -24,7 +24,7 @@ const topicExists =
     posts.some((p) => p.topic === topicName);
 
 if (!topicExists) {
-    return Astro.redirect("/404");
+    return new Response(null, { status: 404 });
 }
 ---
 

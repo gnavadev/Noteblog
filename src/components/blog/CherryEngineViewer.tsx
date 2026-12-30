@@ -23,6 +23,10 @@ function needsExternalDeps(markdown: string): boolean {
     return /\$|:(bar|line|pie|radar|map|heatmap|scatter|gauge|funnel|sankey|tree|treemap|sunburst|graph|boxplot|candlestick|parallel)\b/i.test(markdown);
 }
 
+function escapeHtml(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 /** Reads the active color scheme from the document root or media query. */
 function detectColorMode(): 'light' | 'dark' {
     const root = document.documentElement;
@@ -115,7 +119,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
     const engineRef = useRef<any>(null);
     const tableEchartsRef = useRef<any>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { dependenciesLoaded } = useCherryDependencies();
+    const { dependenciesLoaded, scriptsReady } = useCherryDependencies();
 
     useEffect(() => {
         let isCancelled = false;
@@ -126,7 +130,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
             if (
                 engineRef.current &&
                 (engineRef.current.__resolvedMode !== resolvedMode ||
-                    (dependenciesLoaded && !engineRef.current.__depsLoaded))
+                    (scriptsReady && !engineRef.current.__scriptsReady))
             ) {
                 engineRef.current = null;
             }
@@ -135,7 +139,6 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
                 try {
                     const {
                         CherryEngineClass,
-                        CherryMermaidPlugin,
                         CherryTableEchartsPlugin,
                         mermaid
                     } = await getCherryEngineWithPlugins();
@@ -151,20 +154,33 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
                         },
                         engine: {
                             syntax: {
-                                codeBlock: { theme: 'twilight', wrap: true, lineNumber: false },
-                                table: {
-                                    enableChart: true,
-                                    chartRenderEngine: CherryTableEchartsPlugin,
-                                    externals: ['echarts'],
+                                codeBlock: {
+                                    theme: 'twilight',
+                                    wrap: true,
+                                    lineNumber: false,
+                                    // Only marks the diagrams: mermaid draws them after render
+                                    // (below). The theme is in the markup so that switching it
+                                    // changes the HTML and draws them again.
+                                    customRenderer: {
+                                        mermaid: {
+                                            render: (source: string) =>
+                                                `<div class="mermaid" data-theme="${resolvedMode}">${escapeHtml(source)}</div>`,
+                                        },
+                                    },
                                 },
+                                // The chart plugin throws when echarts hasn't loaded yet.
+                                table: window.echarts
+                                    ? {
+                                        enableChart: true,
+                                        chartRenderEngine: CherryTableEchartsPlugin,
+                                        externals: ['echarts'],
+                                    }
+                                    : { enableChart: false },
                                 fontEmphasis: { allowWhitespace: false },
                                 strikethrough: { needWhitespace: false },
                                 mathBlock: { engine: 'MathJax' },
                                 inlineMath: { engine: 'MathJax' },
                                 emoji: { useUnicode: true },
-                            },
-                            customSyntax: {
-                                mermaid: { syntaxClass: CherryMermaidPlugin, force: true },
                             },
                         },
                         externals: {
@@ -178,7 +194,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
                     // Patch the engine instance itself — it IS `this.cherry` for many plugins.
                     // Tag the engine with current theme so we can detect mode changes above.
                     engine.__resolvedMode = resolvedMode;
-                    engine.__depsLoaded = dependenciesLoaded;
+                    engine.__scriptsReady = scriptsReady;
 
                     // IMPORTANT: set locale to the data object, not the key string, so that
                     // `this.cherry.locale.saveAsImage` resolves correctly.
@@ -198,10 +214,12 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
                     patchCherryLocale(engine);
 
                     // Standalone plugin instance for manual post-render ECharts triggers.
-                    tableEchartsRef.current = new CherryTableEchartsPlugin({
-                        echarts: window.echarts,
-                        cherry: CHERRY_SHIM,
-                    });
+                    if (window.echarts) {
+                        tableEchartsRef.current = new CherryTableEchartsPlugin({
+                            echarts: window.echarts,
+                            cherry: CHERRY_SHIM,
+                        });
+                    }
                 } catch (e) {
                     console.error('Failed to init Cherry Engine:', e);
                 }
@@ -225,7 +243,7 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
         return () => {
             isCancelled = true;
         };
-    }, [content, dependenciesLoaded, resolvedMode]);
+    }, [content, dependenciesLoaded, scriptsReady, resolvedMode]);
 
     // Notify before the browser paints, so a caller can swap out a placeholder
     // in the very same frame (no blank gap between the two).
@@ -243,19 +261,22 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
 
         const container = containerRef.current;
 
-        // 1. Mermaid
-        if (window.mermaid) {
+        // 1. Mermaid. Waits for the next frame: it measures text, which fails
+        // while the viewer is still hidden behind the server-rendered copy.
+        const mermaidFrame = requestAnimationFrame(async () => {
+            const nodes = container.querySelectorAll('.mermaid');
+            if (!window.mermaid || !nodes.length) return;
             try {
                 window.mermaid.initialize({
                     startOnLoad: false,
                     theme: resolvedMode === 'dark' ? 'dark' : 'default',
                     securityLevel: 'loose',
                 });
-                window.mermaid.run({ nodes: container.querySelectorAll('.mermaid') });
+                await window.mermaid.run({ nodes });
             } catch (err) {
                 console.error('Mermaid render error:', err);
             }
-        }
+        });
 
         // Helper: initialize a single chart element (used by post-render AND ResizeObserver)
         const initChartElement = (el: any, parentContainer: HTMLElement) => {
@@ -310,7 +331,10 @@ const CherryEngineViewer: React.FC<CherryEngineViewerProps> = ({ content, colorM
             setTimeout(() => tryProcessCharts(), 1500),
         ];
 
-        return () => retryTimers.forEach(t => clearTimeout(t));
+        return () => {
+            cancelAnimationFrame(mermaidFrame);
+            retryTimers.forEach(t => clearTimeout(t));
+        };
     }, [html, resolvedMode]);
 
     useEffect(() => {

@@ -27,7 +27,7 @@ import { isAdmin } from "../../lib/auth-utils";
 const { id } = Astro.params;
 
 if (!id) {
-    return Astro.redirect("/404");
+    return new Response(null, { status: 404 });
 }
 
 // Signed-in visitors read with their own session (fresh, and may include private
@@ -66,7 +66,7 @@ if (!post) {
 
 // Missing (or RLS-hidden private) posts → clean 404 (never 500)
 if (!post) {
-    return Astro.redirect("/404");
+    return new Response(null, { status: 404 });
 }
 
 const db = serverClient ?? createSupabaseAnonClient();

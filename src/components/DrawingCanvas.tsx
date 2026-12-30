@@ -49,6 +49,14 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(({
     const strokes = history[historyIndex] || [];
     const currentStrokeRef = useRef<Point[]>([]);
 
+    // Show drawings that change elsewhere (live updates). Our own strokes come
+    // back unchanged after saving, so those keep their undo history.
+    useEffect(() => {
+        if (JSON.stringify(initialData) === JSON.stringify(strokes)) return;
+        setHistory([initialData]);
+        setHistoryIndex(0);
+    }, [initialData]);
+
     const setStrokesWithHistory = useCallback((newStrokes: Stroke[]) => {
         const newHistory = history.slice(0, historyIndex + 1);
         newHistory.push(newStrokes);

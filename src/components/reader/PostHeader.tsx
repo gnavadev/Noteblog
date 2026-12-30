@@ -20,6 +20,7 @@ const PostHeader: React.FC<PostHeaderProps> = ({
     onClose
 }) => {
     const { toast } = useToast();
+    const cover = getOptimizedImageUrl(post.featured_image, 1400);
 
     const handleShare = async () => {
         try {
@@ -46,7 +47,7 @@ const PostHeader: React.FC<PostHeaderProps> = ({
                 isExpanded ? "h-[45vh]" : "h-[25vh]"
             )}
             style={{
-                background: `linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.6)), url(${getOptimizedImageUrl(post.featured_image, 1400)}) center/cover no-repeat`,
+                background: `linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.6))${cover ? `, url(${cover}) center/cover no-repeat` : ''}`,
             }}
         >
             <div className="fixed top-6 right-6 z-50 flex items-center gap-3">

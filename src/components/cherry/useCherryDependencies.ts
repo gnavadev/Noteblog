@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
 declare global {
     interface Window {
@@ -9,57 +9,63 @@ declare global {
     }
 }
 
-/**
- * Custom hook to load Cherry Markdown external dependencies (ECharts, MathJax)
- * with a safety timeout to prevent blocking if scripts fail to load.
- */
-export function useCherryDependencies() {
-    const [dependenciesLoaded, setDependenciesLoaded] = useState(false);
+const pendingScripts = new Map<string, Promise<void>>();
 
-    const loadScript = useCallback((src: string, globalKey: string): Promise<void> => {
-        return new Promise((resolve) => {
-            if (typeof window === 'undefined') {
-                resolve();
-                return;
-            }
-            if ((window as any)[globalKey]) {
-                resolve();
-                return;
-            }
+/** Loads a script once, however many components ask for it at the same time. */
+function loadScript(src: string, globalKey: string): Promise<void> {
+    if ((window as any)[globalKey]) return Promise.resolve();
+
+    let pending = pendingScripts.get(src);
+    if (!pending) {
+        pending = new Promise((resolve) => {
             const script = document.createElement('script');
             script.src = src;
             script.async = true;
             script.onload = () => resolve();
             script.onerror = () => {
                 console.warn(`Failed to load ${src}, continuing...`);
+                pendingScripts.delete(src); // allow a later retry
                 resolve(); // Resolve anyway to not block editor
             };
             document.head.appendChild(script);
         });
-    }, []);
+        pendingScripts.set(src, pending);
+    }
+    return pending;
+}
 
-    const loadDependencies = useCallback(async () => {
-        try {
-            // Race between loading and a 2-second timeout
-            await Promise.race([
-                Promise.all([
-                    loadScript('/libs/echarts.min.js', 'echarts'),
-                    loadScript('https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js', 'MathJax')
-                ]),
-                new Promise(resolve => setTimeout(resolve, 2000)) // Safety timeout
-            ]);
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setDependenciesLoaded(true);
-        }
-    }, [loadScript]);
+/**
+ * Custom hook to load Cherry Markdown external dependencies (ECharts, MathJax)
+ * with a safety timeout to prevent blocking if scripts fail to load.
+ *
+ * - `dependenciesLoaded`: stop waiting (scripts are ready, or 2 seconds passed)
+ * - `scriptsReady`: loading really finished, possibly after that timeout
+ */
+export function useCherryDependencies() {
+    const [dependenciesLoaded, setDependenciesLoaded] = useState(false);
+    const [scriptsReady, setScriptsReady] = useState(false);
 
     useEffect(() => {
-        loadDependencies();
-    }, [loadDependencies]);
+        let cancelled = false;
+        const timeout = setTimeout(() => setDependenciesLoaded(true), 2000);
 
-    return { dependenciesLoaded, loadDependencies };
+        Promise.all([
+            loadScript('/libs/echarts.min.js', 'echarts'),
+            loadScript('https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js', 'MathJax'),
+        ]).then(() => {
+            if (cancelled) return;
+            clearTimeout(timeout);
+            setDependenciesLoaded(true);
+            setScriptsReady(true);
+        });
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timeout);
+        };
+    }, []);
+
+    return { dependenciesLoaded, scriptsReady };
 }
 
 export default useCherryDependencies;

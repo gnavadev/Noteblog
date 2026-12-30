@@ -82,14 +82,12 @@ const BlogShellInner: React.FC<BlogShellInnerProps> = ({
     };
 
     // Immediate Asynchronous Preloading
-    const { loadDependencies } = useCherryDependencies();
+    useCherryDependencies();
     useEffect(() => {
         const warmUp = () => {
-            // 1. Fire off external dependency loading (non-blocking)
-            loadDependencies?.();
-            // 2. Start fetching ReaderPanel chunk
+            // 1. Start fetching ReaderPanel chunk
             import('./ReaderPanel');
-            // 3. Eagerly cache the engine so it's ready when a post is opened
+            // 2. Eagerly cache the engine so it's ready when a post is opened
             getCherryEngineWithPlugins().catch(() => { });
         };
 
@@ -101,7 +99,7 @@ const BlogShellInner: React.FC<BlogShellInnerProps> = ({
                 setTimeout(warmUp, 1);
             }
         }
-    }, [loadDependencies]);
+    }, []);
 
     return (
         <div className="flex h-screen w-full bg-background transition-colors duration-300 overflow-hidden">

@@ -51,13 +51,10 @@ export async function getCherryEngineWithPlugins() {
     try {
         const [
             { default: CherryEngineClass },
-            { default: CherryMermaidPlugin },
             { default: CherryTableEchartsPlugin },
             { default: mermaid }
         ] = await Promise.all([
             import('cherry-markdown/dist/cherry-markdown.engine.core.esm.js'),
-            // @ts-ignore - addons don't have types
-            import('cherry-markdown/dist/addons/cherry-code-block-mermaid-plugin'),
             // @ts-ignore - addons don't have types
             import('cherry-markdown/dist/addons/advance/cherry-table-echarts-plugin'),
             import('mermaid')
@@ -69,7 +66,6 @@ export async function getCherryEngineWithPlugins() {
 
         CachedCherryEngineClass = {
             CherryEngineClass,
-            CherryMermaidPlugin,
             CherryTableEchartsPlugin,
             mermaid
         };

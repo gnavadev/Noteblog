@@ -103,7 +103,7 @@ const SidebarComponent: React.FC<SidebarProps> = ({
                                     <SidebarMenuItem>
                                         <SidebarMenuButton
                                             isActive={!selectedTopic && !selectedPostId && !isSelectedPostIt && !isSelectedHome}
-                                            onClick={() => { onSelectPost(null); onSelectTopic(null); }}
+                                            onClick={() => onSelectTopic(null)}
                                             className={cn(
                                                 "py-4 px-4 h-10",
                                                 (!selectedTopic && !selectedPostId && !isSelectedPostIt && !isSelectedHome) && "bg-primary/10 text-primary font-bold"

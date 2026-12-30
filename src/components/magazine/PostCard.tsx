@@ -106,7 +106,6 @@ const PostCard: React.FC<PostCardProps> = ({
                         return;
                     }
                     e.preventDefault();
-                    window.history.pushState({}, '', `/post/${post.id}`);
                     onSelectPost(post.id);
                 }}
             >

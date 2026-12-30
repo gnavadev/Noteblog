@@ -460,3 +460,8 @@ canvas {
     animation: none;
   }
 }
+
+/* Tailwind's reset makes every svg a block, which put inline math on its own line. */
+.Cherry-InlineMath svg {
+    display: inline-block;
+}

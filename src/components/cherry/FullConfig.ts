@@ -242,8 +242,7 @@ export const basicFullConfig = {
     keydown: [],
     // extensions: [],
     callback: {
-        urlProcessor(url: string, srcType: string) {
-            console.log(`url-processor`, url, srcType);
+        urlProcessor(url: string) {
             return url;
         },
     },

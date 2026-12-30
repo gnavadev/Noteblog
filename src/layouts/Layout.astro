@@ -186,7 +186,7 @@ try {
 			jsonLdBlocks.map((block) => (
 				<script
 					type="application/ld+json"
-					set:html={JSON.stringify(block)}
+					set:html={JSON.stringify(block).replace(/</g, "\\u003c")}
 				/>
 			))
 		}

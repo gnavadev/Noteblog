@@ -2,7 +2,7 @@ import { defineAction, ActionError } from 'astro:actions';
 import { z } from 'astro:schema';
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
 import type { AstroCookies } from 'astro';
-import { isAdmin } from '../lib/auth-utils';
+import { getAvatarUrl, getUserDisplayName, isAdmin } from '../lib/auth-utils';
 
 /** Minimal context shape shared by Astro Actions handlers */
 type ActionCtx = {
@@ -64,7 +64,12 @@ export const server = {
                     post_id: input.postId,
                     content: input.content,
                     user_id: user.id,
-                    user_metadata: user.user_metadata,
+                    // Comments are public: store only what is displayed, not the
+                    // whole profile (which includes the email address).
+                    user_metadata: {
+                        full_name: getUserDisplayName(user.user_metadata),
+                        avatar_url: getAvatarUrl(user.user_metadata) ?? null,
+                    },
                     parent_id: input.parentId ?? null,
                 },
             ]);

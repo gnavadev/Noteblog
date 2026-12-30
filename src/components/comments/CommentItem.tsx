@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Trash2, Edit2, Reply, Pin, Minus, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getAvatarUrl, getUserDisplayName } from '@/lib/auth-utils';
+import { getAvatarUrl, getUserDisplayName, isAdmin as checkAdmin } from '@/lib/auth-utils';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -101,7 +101,7 @@ const CommentItem: React.FC<CommentItemProps> = ({
                                         {getUserDisplayName(comment.user_metadata, 'Anonymous User')}
                                     </span>
                                     {isOwner && <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">YOU</span>}
-                                    {comment.user_metadata?.email === 'Gabrielnavainfo@gmail.com' && <span className="text-[10px] bg-purple-500/10 text-purple-500 px-1.5 py-0.5 rounded-full font-bold">AUTHOR</span>}
+                                    {checkAdmin(comment.user_id) && <span className="text-[10px] bg-purple-500/10 text-purple-500 px-1.5 py-0.5 rounded-full font-bold">AUTHOR</span>}
                                     {comment.is_pinned && <span className="flex items-center gap-1 text-[10px] bg-yellow-500/10 text-yellow-600 px-1.5 py-0.5 rounded-full font-bold"><Pin className="h-3 w-3 fill-yellow-600" /> PINNED</span>}
                                 </div>
 
